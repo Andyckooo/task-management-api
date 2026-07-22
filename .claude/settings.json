@@ -6,5 +6,20 @@
       "WebFetch(domain:spring.io)",
       "WebFetch(domain:maven.apache.org)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .claude/hooks/require_ai_usage_log.py",
+            "shell": "bash",
+            "statusMessage": "Checking docs/AI_USAGE.md is logged before commit..."
+          }
+        ]
+      }
+    ]
   }
 }

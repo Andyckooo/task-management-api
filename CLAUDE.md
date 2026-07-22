@@ -11,11 +11,17 @@ Postup práce po commitoch je v [docs/COMMIT_PLAN.md](docs/COMMIT_PLAN.md). Drž
 
 Kód píše Claude, používateľ si po každom kroku necháva vysvetliť, čo vzniklo a prečo — preto **vysvetľovací prechod nie je voliteľný**.
 
-Cyklus na jeden commit:
+Cyklus na jeden commit — `/commit-step <N>` prejde všetky kroky sám:
 
-1. `/commit-step <N>` — implementuje krok N z plánu, overí build, spustí review, commitne
-2. `/explain <trieda>` — vysvetlí kľúčovú triedu vrátane slabých miest a otázok na pohovor
-3. `/log-ai-usage <N>` — zapíše do `docs/AI_USAGE.md`, ako krok vznikol
+1. implementuje krok N z plánu
+2. overí build (`./mvnw verify`)
+3. spustí review (`spring-reviewer`)
+4. spustí `/log-ai-usage <N>` — zapíše do `docs/AI_USAGE.md`, ako krok vznikol, **pred** commitom, takže záznam ide do toho istého commitu ako kód
+5. commitne
+
+Poistka: `.claude/settings.json` má PreToolUse hook, ktorý skutočný `git commit` zablokuje, pokiaľ `docs/AI_USAGE.md` nie je súčasťou toho istého commitu (hook sa pýta priamo git indexu). Ak sa krok 4 preskočí, commit v kroku 5 zlyhá s vysvetlením a treba sa vrátiť k `/log-ai-usage`.
+
+Po commite: `/explain <trieda>` — vysvetlí kľúčovú triedu vrátane slabých miest a otázok na pohovor. Toto zostáva samostatný krok, lebo cieľom je, aby si používateľ vedel obhájiť kód *po* tom, čo je hotový, nie aby blokovalo commit.
 
 Mimo tohto cyklu: `/commit-message` — vypíše návrh Conventional Commit hlášky z aktuálneho diffu.
 Necommituje, len navrhuje. Na zmeny, ktoré nie sú krokom z plánu.

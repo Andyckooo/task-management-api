@@ -4,6 +4,13 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+.env
+.claude/settings.local.json
+
+# bytecode cache pre .claude/hooks/*.py
+__pycache__/
+*.pyc
+
 ### STS ###
 .apt_generated
 .classpath

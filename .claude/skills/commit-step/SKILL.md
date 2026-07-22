@@ -47,7 +47,13 @@ Používateľ musí vedieť obhájiť každý riadok kódu na pohovore. Preto **
 
 Buď konkrétny a stručný. Toto nie je changelog, ale podklad na pochopenie.
 
-## 6. Commitni
+## 6. Zaloguj AI usage — pred commitom
+
+Spusti `/log-ai-usage $1`. Analyzuje aktuálny staged/pending diff (tento krok, ešte nie je commitnutý) a pripojí záznam na koniec `docs/AI_USAGE.md`, ktorý potom sám nastagne (`git add docs/AI_USAGE.md`) — pôjde teda do **toho istého** commitu ako kód z kroku `$1`.
+
+Toto nie je len odporúčanie: `.claude/settings.json` má PreToolUse hook, ktorý skutočný `git commit` v ďalšom kroku zablokuje, pokiaľ `docs/AI_USAGE.md` nie je medzi súbormi toho commitu. Ak si tento krok preskočil, git commit v kroku 7 zlyhá s hláškou, prečo, a treba sa sem vrátiť.
+
+## 7. Commitni
 
 Conventional Commits, presne v tvare z plánu:
 
@@ -59,11 +65,10 @@ Conventional Commits, presne v tvare z plánu:
 
 Telo napíš po **anglicky** a využi ho na zdôvodnenie — zadanie hodnotí, či je jasné, aké rozhodnutia boli urobené. Ak plán pri kroku uvádza „Telo commitu:", použi to.
 
-Do commitu daj len súbory patriace k tomuto kroku.
+Do commitu daj súbory patriace k tomuto kroku plus `docs/AI_USAGE.md` z kroku 6.
 
-## 7. Na záver
+## 8. Na záver
 
-Pripomeň používateľovi dva nadväzujúce kroky:
+Pripomeň používateľovi:
 
 - `/explain <trieda>` — nechať si vysvetliť kľúčovú triedu z tohto commitu
-- `/log-ai-usage $1` — zapísať, ako krok vznikol

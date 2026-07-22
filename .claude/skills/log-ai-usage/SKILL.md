@@ -5,16 +5,23 @@ disable-model-invocation: true
 argument-hint: <číslo kroku>
 ---
 
-Zapíš do `docs/AI_USAGE.md`, ako vznikol krok **$1**.
+Zapíš do `docs/AI_USAGE.md`, ako vzniká krok **$1** — **predtým**, než sa commitne.
 
 Zadanie od GoodRequestu vyžaduje: *„aby bola celá metodika viditeľná alebo zdokumentovaná v repozitári spolu so zdrojovým kódom."* Tento súbor je ten doklad.
 
-Píše sa priebežne po každom kroku zámerne — dokument napísaný spätne na konci projektu je vágny, lebo detaily sa zabudnú.
+Píše sa priebežne pred každým commitom zámerne — dokument napísaný spätne na konci projektu je vágny, lebo detaily sa zabudnú. Zápis pred commitom (nie po ňom) zároveň znamená, že záznam sa dá zaradiť do **toho istého** commitu ako kód, ktorý opisuje, namiesto vlastného dobiehajúceho „docs" commitu.
+
+> **Presadené hookom.** `.claude/settings.json` má PreToolUse hook (`require_ai_usage_log.py`), ktorý blokuje skutočný `git commit`, pokiaľ `docs/AI_USAGE.md` nie je súčasťou toho istého commitu. Hook sa pýta priamo git indexu (`git diff --cached --name-only`), takže kontroluje reálny obsah commitu, nie to, či sa súbor náhodou nedávno editoval. Ak commit zlyhá s touto hláškou, spusti tento skill a commit zopakuj.
 
 ## Postup
 
-1. Pozri sa, čo sa v kroku `$1` reálne dialo — `git show` pre daný commit, prípadne priebeh konverzácie.
-2. Pripoj nový záznam **na koniec** `docs/AI_USAGE.md`. Predchádzajúce záznamy neprepisuj ani neupravuj.
+1. Zisti, čo sa **chystá byť commitnuté** — nie hotová história:
+   - Ak je niečo v indexe: `git diff --staged` (+ `git status --short` pre kontext) — analyzuj **len staged** zmeny.
+   - Ak je index prázdny: `git diff` + untracked súbory (`git status --short`) — analyzuj **všetky** aktuálne zmeny.
+   - Diff si naozaj prečítaj — nepíš záznam z názvov súborov.
+2. Over rozsah voči kroku `$1` v `docs/COMMIT_PLAN.md`. Ak zmena nezodpovedá presne číslovanému kroku (napr. drobná dokumentačná oprava mimo plánu), použi namiesto čísla krátky opisný názov (`Krok 2b — …`, `Mimo plánu — …`).
+3. Pripoj nový záznam **na koniec** `docs/AI_USAGE.md`. Predchádzajúce záznamy neprepisuj ani neupravuj.
+4. **Zaraď `docs/AI_USAGE.md` do rovnakého commitu:** `git add docs/AI_USAGE.md`. Nie je to formalita — presne toto PreToolUse hook kontroluje, takže bez `git add` commit neprejde.
 
 ## Formát záznamu
 
