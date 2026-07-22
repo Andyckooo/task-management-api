@@ -1,11 +1,17 @@
 ---
 name: log-ai-usage
-description: Zapíš do docs/AI_USAGE.md, ako vznikol krok N
+description: Zapíš do docs/AI_USAGE.md, ako vznikla aktuálna zmena
 disable-model-invocation: true
-argument-hint: <číslo kroku>
+argument-hint: [číslo kroku]
 ---
 
-Zapíš do `docs/AI_USAGE.md`, ako vzniká krok **$1** — **predtým**, než sa commitne.
+Zapíš do `docs/AI_USAGE.md`, ako vzniká aktuálna zmena — **predtým**, než sa commitne.
+
+Argument `$1` je číslo kroku z `docs/COMMIT_PLAN.md`. Je **voliteľný**: ak chýba, odvoď si z diffu
+a z plánu, čoho sa zmena týka, a zvoľ opisný názov záznamu (viď bod 2).
+
+Bežne tento skill volá `/commit-message`, ktorý ho spúšťa tesne pred tým, než navrhne hlášku.
+Priamo ho spúšťaj len vtedy, keď chceš zapísať záznam bez toho, aby si riešil commit hlášku.
 
 Zadanie od GoodRequestu vyžaduje: *„aby bola celá metodika viditeľná alebo zdokumentovaná v repozitári spolu so zdrojovým kódom."* Tento súbor je ten doklad.
 
@@ -19,14 +25,14 @@ Píše sa priebežne pred každým commitom zámerne — dokument napísaný sp�
    - Ak je niečo v indexe: `git diff --staged` (+ `git status --short` pre kontext) — analyzuj **len staged** zmeny.
    - Ak je index prázdny: `git diff` + untracked súbory (`git status --short`) — analyzuj **všetky** aktuálne zmeny.
    - Diff si naozaj prečítaj — nepíš záznam z názvov súborov.
-2. Over rozsah voči kroku `$1` v `docs/COMMIT_PLAN.md`. Ak zmena nezodpovedá presne číslovanému kroku (napr. drobná dokumentačná oprava mimo plánu), použi namiesto čísla krátky opisný názov (`Krok 2b — …`, `Mimo plánu — …`).
+2. Over rozsah voči `docs/COMMIT_PLAN.md` — ak si dostal `$1`, tak voči kroku `$1`, inak nájdi krok, ktorému zmena zodpovedá. Ak zmena nezodpovedá presne číslovanému kroku (napr. drobná dokumentačná oprava mimo plánu), použi namiesto čísla krátky opisný názov (`Krok 2b — …`, `Mimo plánu — …`).
 3. Pripoj nový záznam **na koniec** `docs/AI_USAGE.md`. Predchádzajúce záznamy neprepisuj ani neupravuj.
 4. **Zaraď `docs/AI_USAGE.md` do rovnakého commitu:** `git add docs/AI_USAGE.md`. Nie je to formalita — presne toto PreToolUse hook kontroluje, takže bez `git add` commit neprejde.
 
 ## Formát záznamu
 
 ```markdown
-### Krok $1 — <názov commitu>
+### Krok <číslo alebo opisný názov> — <názov commitu>
 
 **Čo generoval Claude:** <konkrétne súbory a rozsah>
 

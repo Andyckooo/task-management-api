@@ -54,9 +54,10 @@ def main() -> None:
             "permissionDecision": "deny",
             "permissionDecisionReason": (
                 f"Blocked: {LOG_FILE} is not part of this commit. "
-                "Run /log-ai-usage <step> first - it analyzes the staged/pending diff "
-                f"(not a past commit), appends the entry and runs `git add {LOG_FILE}` "
-                "so the log lands in this same commit. Then retry `git commit`."
+                "Run /commit-message first (or /log-ai-usage directly) - it analyzes the "
+                f"staged/pending diff (not a past commit), appends the entry and runs "
+                f"`git add {LOG_FILE}` so the log lands in this same commit. "
+                "Then retry `git commit`."
             ),
         }
     }))

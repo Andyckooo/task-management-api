@@ -11,20 +11,30 @@ Postup práce po commitoch je v [docs/COMMIT_PLAN.md](docs/COMMIT_PLAN.md). Drž
 
 Kód píše Claude, používateľ si po každom kroku necháva vysvetliť, čo vzniklo a prečo — preto **vysvetľovací prechod nie je voliteľný**.
 
-Cyklus na jeden commit — `/commit-step <N>` prejde všetky kroky sám:
+Cyklus na jeden commit má dve polovice a **medzi nimi stojí používateľ**. Nič sa nedostane do gitu bez toho, aby si zmeny najprv prezrel.
+
+`/develop-step <N>` — implementácia, **necommituje a nestagne**:
 
 1. implementuje krok N z plánu
 2. overí build (`./mvnw verify`)
 3. spustí review (`spring-reviewer`)
-4. spustí `/log-ai-usage <N>` — zapíše do `docs/AI_USAGE.md`, ako krok vznikol, **pred** commitom, takže záznam ide do toho istého commitu ako kód
-5. commitne
+4. zhrnie, čo vzniklo a prečo — a zastaví sa
 
-Poistka: `.claude/settings.json` má PreToolUse hook, ktorý skutočný `git commit` zablokuje, pokiaľ `docs/AI_USAGE.md` nie je súčasťou toho istého commitu (hook sa pýta priamo git indexu). Ak sa krok 4 preskočí, commit v kroku 5 zlyhá s vysvetlením a treba sa vrátiť k `/log-ai-usage`.
+Potom si používateľ zmeny prezrie, prípadne ich upraví alebo si vyžiada opravu.
+
+`/commit-message` — spúšťa **používateľ manuálne**, až keď je so zmenami spokojný:
+
+1. prečíta aktuálny diff
+2. spustí `/log-ai-usage` — zapíše do `docs/AI_USAGE.md`, ako zmena vznikla, a nastagne ho
+3. vypíše návrh Conventional Commit hlášky
+
+Commituje **používateľ sám**. Skill hlášku len navrhuje.
+
+Toto rozdelenie je zámerné: keby `/develop-step` commitoval, používateľ by kontroloval už hotovú históriu a záznam v `AI_USAGE.md` by opisoval kód, ktorý sa ešte môže zmeniť.
+
+Poistka: `.claude/settings.json` má PreToolUse hook, ktorý `git commit` zablokuje, pokiaľ `docs/AI_USAGE.md` nie je súčasťou toho istého commitu (hook sa pýta priamo git indexu). Ak sa `/commit-message` preskočí, commit zlyhá s vysvetlením.
 
 Po commite: `/explain <trieda>` — vysvetlí kľúčovú triedu vrátane slabých miest a otázok na pohovor. Toto zostáva samostatný krok, lebo cieľom je, aby si používateľ vedel obhájiť kód *po* tom, čo je hotový, nie aby blokovalo commit.
-
-Mimo tohto cyklu: `/commit-message` — vypíše návrh Conventional Commit hlášky z aktuálneho diffu.
-Necommituje, len navrhuje. Na zmeny, ktoré nie sú krokom z plánu.
 
 Pred odovzdaním raz spusti agenta `assignment-auditor`.
 
