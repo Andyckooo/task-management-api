@@ -106,3 +106,11 @@ Tretí nález — stále chýbajúci `README.md` — som opäť vedome nechal ot
 **Čo bolo overené:** Subagenti spustili zabalený jar proti čerstvej Postgres 16 s `ddl-auto: validate` — Hibernate mapovanie sedí na Liquibase schému. Negatívnou kontrolou (premenovaný stĺpec) potvrdili, že validácia naozaj beží, nie je vákuová. `./mvnw verify` zelené.
 
 **Čo našiel review:** `spring-reviewer` (spustený z hlavnej konverzácie, lebo subagenti nemajú právo spúšťať ďalších agentov) našiel jeden potvrdený nález: `spring.jpa.open-in-view` zostávalo zapnuté, čím by sa porušenie „entita neopúšťa service vrstvu" prejavilo až ako tichý N+1 namiesto `LazyInitializationException`. Opravené nastavením `open-in-view: false`. Druhý beh review (nad krokmi 6+7) bez nálezov.
+
+### Krok 7 — feat(db): add seed data with admin, user and sample tasks
+
+**Čo generoval Claude:** `003-seed-data.yaml` (1 ADMIN, 2 USER, 6 taskov) a `include` v master changelogu. Bežalo v samostatnom subagentovi cez `/develop-step 7`.
+
+**Čo bolo overené:** BCrypt hashe vznikli jednorazovým testom (`BCryptPasswordEncoder().encode(...)`), ktorý bol po skopírovaní hashov zmazaný (R6) — `git status`/`git ls-files` po ňom nič nevracajú. Migrácia bežala proti čerstvej Postgres 16: všetkých 6 changesetov prešlo, insert bez explicitného `id` po seede dostal `id = 4`/`id = 7` (sekvencia sa neposunula do kolízie), a `BCryptPasswordEncoder.matches()` potvrdil, že uložené hashe naozaj zodpovedajú dokumentovaným heslám (`Admin123!`, `User123!`).
+
+**Čo našiel review:** `spring-reviewer` bez nálezov, ktoré by blokovali commit. Poznámky do budúcna: `README.md` stále neexistuje (credentials doň patria až v kroku 27) a integračné testy v kroku 24 pobežia nad už naseedovanou DB, takže asserty musia rátať s 3 usermi a 6 taskami.

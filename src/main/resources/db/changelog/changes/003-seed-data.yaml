@@ -1,0 +1,217 @@
+databaseChangeLog:
+  # ⚠️ Ani jeden insert nezadáva `id`. Stĺpec je autoIncrement (changesety 001/002),
+  # takže hodnotu prideľuje sekvencia databázy. Explicitná hodnota v inserte sekvenciu
+  # NEPOSUNIE — prvá registrácia cez API by potom dostala `id = 1` a spadla na `pk_users`.
+  # Väzbu na vlastníka preto rieši `valueComputed` s poddotazom cez email (ten je unikátny),
+  # nie natvrdo zapísané číslo.
+  - changeSet:
+      id: 003-seed-users
+      author: andrejtoth
+      comment: >-
+        Demo účty pre recenzenta: jeden ADMIN a dvaja USER, aby sa dalo overiť aj pravidlo
+        „USER vidí len svoje úlohy". Heslá sú predgenerované BCrypt hashe — čisté heslo sa
+        do repozitára nedostane ani cez seed. Hashe vznikli jednorazovým testom, ktorý bol
+        po skopírovaní zmazaný (R6). Emaily sú zámerne lowercase: `uk_users_email` je nad
+        obyčajným `varchar`, takže je case-sensitive, a service vrstva bude emaily
+        normalizovať na malé písmená. Seed musí sedieť s tým istým pravidlom, inak by sa
+        demo účty nedali prihlásiť.
+      changes:
+        # admin@taskmanagement.sk / Admin123!
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: first_name
+                  value: Alica
+              - column:
+                  name: surname
+                  value: Kovacova
+              - column:
+                  name: email
+                  value: admin@taskmanagement.sk
+              - column:
+                  name: password
+                  value: $2a$10$p75CyAo4CjaOvYttDJQ27eiFxTASd5Xp4VQQAHGigOOkNP05e.Rgm
+              - column:
+                  name: role
+                  value: ADMIN
+        # jana.novakova@taskmanagement.sk / User123!
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: first_name
+                  value: Jana
+              - column:
+                  name: surname
+                  value: Novakova
+              - column:
+                  name: email
+                  value: jana.novakova@taskmanagement.sk
+              - column:
+                  name: password
+                  value: $2a$10$3vIFyhtBpEeu/WTGQ1o13u9xs7XLR68nNSYq4ecenzncnqQLzxHgy
+              - column:
+                  name: role
+                  value: USER
+        # peter.horvath@taskmanagement.sk / User123!
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: first_name
+                  value: Peter
+              - column:
+                  name: surname
+                  value: Horvath
+              - column:
+                  name: email
+                  value: peter.horvath@taskmanagement.sk
+              - column:
+                  name: password
+                  value: $2a$10$kBmubnIW8IEUbYAW27zWOOrRRwldWiv.NDHACDo22VFa9Hak87RUW
+              - column:
+                  name: role
+                  value: USER
+
+  - changeSet:
+      id: 003-seed-tasks
+      author: andrejtoth
+      comment: >-
+        Šesť úloh rozložených cez všetky tri statusy a všetkých troch vlastníkov. Jana má tri
+        úlohy zámerne — na nej sa dá ukázať stránkovanie aj filter podľa statusu, a zároveň to,
+        že Peter jej úlohy vôbec nevidí. Časy sú relatívne (`now() - interval`), nie fixné
+        dátumy: dáta tak vyzerajú čerstvo bez ohľadu na to, kedy sa databáza vytvorí, a odlišné
+        `created_at` robia radenie podľa dátumu deterministickým (pri spoločnom `now()` by
+        všetky riadky mali rovnakú hodnotu a poradie by bolo náhodné).
+      changes:
+        - insert:
+            tableName: tasks
+            columns:
+              - column:
+                  name: title
+                  value: Review access rights for all accounts
+              - column:
+                  name: description
+                  value: Go through every account and verify that nobody has more permissions than the role requires.
+              - column:
+                  name: status
+                  value: IN_PROGRESS
+              - column:
+                  name: created_at
+                  valueComputed: "now() - interval '12 days'"
+              - column:
+                  name: updated_at
+                  valueComputed: "now() - interval '2 days'"
+              - column:
+                  name: owner_id
+                  valueComputed: "(select id from users where email = 'admin@taskmanagement.sk')"
+
+        - insert:
+            tableName: tasks
+            columns:
+              - column:
+                  name: title
+                  value: Write API documentation
+              - column:
+                  name: description
+                  value: Describe every endpoint including request and response examples.
+              - column:
+                  name: status
+                  value: NEW
+              - column:
+                  name: created_at
+                  valueComputed: "now() - interval '9 days'"
+              - column:
+                  name: updated_at
+                  valueComputed: "now() - interval '9 days'"
+              - column:
+                  name: owner_id
+                  valueComputed: "(select id from users where email = 'jana.novakova@taskmanagement.sk')"
+
+        - insert:
+            tableName: tasks
+            columns:
+              - column:
+                  name: title
+                  value: Fix pagination on task listing
+              - column:
+                  name: description
+                  value: The last page returns duplicated rows when the result set is sorted by title.
+              - column:
+                  name: status
+                  value: IN_PROGRESS
+              - column:
+                  name: created_at
+                  valueComputed: "now() - interval '4 days'"
+              - column:
+                  name: updated_at
+                  valueComputed: "now() - interval '1 day'"
+              - column:
+                  name: owner_id
+                  valueComputed: "(select id from users where email = 'jana.novakova@taskmanagement.sk')"
+
+        # Bez `description` — stĺpec je jediný nepovinný v tabuľke a seed to má pokryť,
+        # aby sa na demo dátach dalo overiť aj serializovanie `null` v response DTO.
+        - insert:
+            tableName: tasks
+            columns:
+              - column:
+                  name: title
+                  value: Set up CI pipeline
+              - column:
+                  name: status
+                  value: DONE
+              - column:
+                  name: created_at
+                  valueComputed: "now() - interval '15 days'"
+              - column:
+                  name: updated_at
+                  valueComputed: "now() - interval '10 days'"
+              - column:
+                  name: owner_id
+                  valueComputed: "(select id from users where email = 'jana.novakova@taskmanagement.sk')"
+
+        - insert:
+            tableName: tasks
+            columns:
+              - column:
+                  name: title
+                  value: Design database schema
+              - column:
+                  name: description
+                  value: Tables for users and tasks including indexes and the foreign key on the owner.
+              - column:
+                  name: status
+                  value: DONE
+              - column:
+                  name: created_at
+                  valueComputed: "now() - interval '20 days'"
+              - column:
+                  name: updated_at
+                  valueComputed: "now() - interval '18 days'"
+              - column:
+                  name: owner_id
+                  valueComputed: "(select id from users where email = 'peter.horvath@taskmanagement.sk')"
+
+        - insert:
+            tableName: tasks
+            columns:
+              - column:
+                  name: title
+                  value: Add integration tests for auth endpoints
+              - column:
+                  name: description
+                  value: Cover login with valid and invalid credentials and registration with a duplicate email.
+              - column:
+                  name: status
+                  value: NEW
+              - column:
+                  name: created_at
+                  valueComputed: "now() - interval '2 days'"
+              - column:
+                  name: updated_at
+                  valueComputed: "now() - interval '2 days'"
+              - column:
+                  name: owner_id
+                  valueComputed: "(select id from users where email = 'peter.horvath@taskmanagement.sk')"
