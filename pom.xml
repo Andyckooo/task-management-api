@@ -56,6 +56,15 @@
 			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+		<!-- Vývojová podpora: pri `spring-boot:run` naštartuje Postgres z docker-compose.yml.
+		     `optional` + exclude v spring-boot-maven-plugin nižšie ju držia mimo fat jaru —
+		     v kontajneri by sa aplikácia inak pokúšala hovoriť s Docker daemonom. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-docker-compose</artifactId>
+			<scope>runtime</scope>
+			<optional>true</optional>
+		</dependency>
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
@@ -93,14 +102,30 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
-				<configuration>
-					<excludes>
-						<exclude>
-							<groupId>org.projectlombok</groupId>
-							<artifactId>lombok</artifactId>
-						</exclude>
-					</excludes>
-				</configuration>
+				<executions>
+					<!-- Excludes sú zámerne na `repackage`, nie na celom plugine: plugin-level
+					     konfigurácia platí aj pre goal `run`, ktorý stavia classpath rovnako.
+					     Vylúčenie na úrovni pluginu by teda spring-boot-docker-compose odstránilo
+					     aj pri `./mvnw spring-boot:run` — presne tam, kde ho potrebujeme. -->
+					<execution>
+						<id>repackage</id>
+						<goals>
+							<goal>repackage</goal>
+						</goals>
+						<configuration>
+							<excludes>
+								<exclude>
+									<groupId>org.projectlombok</groupId>
+									<artifactId>lombok</artifactId>
+								</exclude>
+								<exclude>
+									<groupId>org.springframework.boot</groupId>
+									<artifactId>spring-boot-docker-compose</artifactId>
+								</exclude>
+							</excludes>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>

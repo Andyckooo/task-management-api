@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: andrejtoth
+
+  datasource:
+    # Vo vývoji tieto hodnoty prebijú connection details, ktoré si `spring-boot-docker-compose`
+    # prečíta priamo z bežiaceho kontajnera (vrátane namapovaného portu). Uplatnia sa teda
+    # len pri behu mimo compose — v kontajneri a v produkcii, kde prídu z env premenných.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/taskdb}
+    username: ${SPRING_DATASOURCE_USERNAME:taskuser}
+    # Bez defaultu — heslo do repozitára nepatrí. Prázdna hodnota zlyhá na autentifikácii,
+    # nie na nečitateľnej chybe pri rozbaľovaní placeholderu.
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+
+  jpa:
+    hibernate:
+      # Schému vlastní Liquibase. Hibernate ju smie len overiť, nikdy meniť.
+      ddl-auto: validate
+
+  docker:
+    compose:
+      # `start-and-stop` (default) zhodí databázu pri každom vypnutí aplikácie
+      # a s ňou aj rozpracované dáta. `start-only` ju necháva bežať.
+      lifecycle-management: start-only

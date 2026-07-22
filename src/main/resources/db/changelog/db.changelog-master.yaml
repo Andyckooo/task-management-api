@@ -1,0 +1,4 @@
+# Liquibase je na classpath od commitu 1, takže tento súbor musí existovať už teraz —
+# inak aplikácia pri štarte spadne na chýbajúcom changelogu.
+# Jednotlivé changelogy (users, tasks, seed) sa sem doplnia ako `include` v ďalších commitoch.
+databaseChangeLog: []
