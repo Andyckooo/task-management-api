@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -37,6 +38,14 @@ public class GlobalExceptionHandler {
                 .map(fieldError -> new ErrorResponse.ValidationError(fieldError.getField(), fieldError.getDefaultMessage()))
                 .toList();
         return build(HttpStatus.BAD_REQUEST, "Validation failed", request, validationErrors);
+    }
+
+    // Nečitateľné/zle stvárnené telo requestu — typicky neplatná hodnota enumu (napr.
+    // role: "SUPERADMIN") alebo zlomený JSON. Bez tohto handlera by to Jackson zhodil ešte
+    // pred @Valid a spadlo by to do fallbacku nižšie ako 500, hoci ide o chybu klienta.
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleMalformedRequest(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "Malformed request body", request, List.of());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
