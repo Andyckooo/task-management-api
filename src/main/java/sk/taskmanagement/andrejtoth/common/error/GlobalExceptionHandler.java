@@ -9,6 +9,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -41,6 +42,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
         return build(HttpStatus.FORBIDDEN, ex.getMessage(), request, List.of());
+    }
+
+    // Login zlyhal (zlé heslo alebo neexistujúci email — DaoAuthenticationProvider ich defaultne
+    // nerozlišuje, viď CustomUserDetailsService). Hláška je zámerne generická a nepoužíva
+    // ex.getMessage(): bezpečnostné pravidlo 8 vyžaduje rovnakú odpoveď pre oba prípady, a to musí
+    // platiť aj keby sa raz zmenilo správanie/hláška zo Security. Toto beží vnútri AuthController
+    // (POST /api/auth/login je permitAll), teda v rámci DispatcherServletu — na rozdiel od
+    // RestAuthenticationEntryPoint, ktorý rieši chýbajúci/neplatný token na chránených endpointoch.
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNAUTHORIZED, "Invalid email or password", request, List.of());
     }
 
     @ExceptionHandler(DuplicateEmailException.class)

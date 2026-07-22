@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
+		<jjwt.version>0.12.6</jjwt.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -49,6 +50,29 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+
+		<!-- JWT vydávanie/validácia (subject = email, claim = role). `-impl` a `-jackson` sú
+		     runtime: kód volá len rozhranie z `jjwt-api`, implementáciu ani JSON serializáciu
+		     priamo nepoužíva. `jjwt-jackson` si ťahá vlastný Jackson 2.x (com.fasterxml.jackson) —
+		     nezávislý od Jackson 3.x (`tools.jackson`), ktorý používa zvyšok aplikácie (Spring
+		     Boot 4.1 prešiel na Jackson 3), takže si neprekážajú. -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>${jjwt.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<version>${jjwt.version}</version>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<version>${jjwt.version}</version>
+			<scope>runtime</scope>
 		</dependency>
 
 		<dependency>
