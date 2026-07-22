@@ -38,3 +38,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### docs ###
+/docs/CODE_WALKTHROUGH.md

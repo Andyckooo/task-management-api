@@ -114,3 +114,11 @@ Tretí nález — stále chýbajúci `README.md` — som opäť vedome nechal ot
 **Čo bolo overené:** BCrypt hashe vznikli jednorazovým testom (`BCryptPasswordEncoder().encode(...)`), ktorý bol po skopírovaní hashov zmazaný (R6) — `git status`/`git ls-files` po ňom nič nevracajú. Migrácia bežala proti čerstvej Postgres 16: všetkých 6 changesetov prešlo, insert bez explicitného `id` po seede dostal `id = 4`/`id = 7` (sekvencia sa neposunula do kolízie), a `BCryptPasswordEncoder.matches()` potvrdil, že uložené hashe naozaj zodpovedajú dokumentovaným heslám (`Admin123!`, `User123!`).
 
 **Čo našiel review:** `spring-reviewer` bez nálezov, ktoré by blokovali commit. Poznámky do budúcna: `README.md` stále neexistuje (credentials doň patria až v kroku 27) a integračné testy v kroku 24 pobežia nad už naseedovanou DB, takže asserty musia rátať s 3 usermi a 6 taskami.
+
+### Krok 8 — feat(error): add global exception handler with unified error response
+
+**Čo generoval Claude:** `common/error/ErrorResponse.java` (record `timestamp, status, error, message, path, validationErrors[]` s vnoreným `ValidationError(field, message)`), tri vlastné výnimky (`ResourceNotFoundException`, `DuplicateEmailException`, `UserHasTasksException`) a `GlobalExceptionHandler` (`@RestControllerAdvice`) pokrývajúci 404/400 (s poľom field errorov)/403/409×3 (duplicitný email, user s taskami, `DataIntegrityViolationException` ako poistka)/fallback 500. Fallback aj poistka posielajú klientovi len generickú hlášku, stacktrace ide výhradne do logu.
+
+**Čo bolo overené:** `./mvnw verify` prešlo. Krok je čisto scaffolding bez controllerov, ktoré by tieto výnimky reálne hádzali (tie prídu až v kroku 12 a neskôr), takže overenie je len kompiláciou, nie behom.
+
+**Čo našiel review:** `spring-reviewer` bez nálezov, ktoré by blokovali commit. Jedna poznámka do budúcna: bežné MVC výnimky (zlá HTTP metóda, nečitateľný JSON) zatiaľ padnú do fallback 500 handlera namiesto sémanticky správnejšieho 405/400 — mimo rozsahu tohto kroku podľa `docs/COMMIT_PLAN.md`.
