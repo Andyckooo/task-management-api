@@ -1,0 +1,32 @@
+# Čo sa neposiela do build kontextu. Menší kontext = rýchlejší build,
+# a hlavne: `.env` sa nesmie omylom ocitnúť v image.
+
+.env
+
+# Build artefakty z hostiteľa — image si jar builduje sám vo `builder` fáze.
+target/
+
+.git/
+.gitattributes
+.gitignore
+
+# Metodika a dokumentácia: patria do repozitára, nie do image.
+.claude/
+docs/
+CLAUDE.md
+HELP.md
+README.md
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# Windows dávkový wrapper — v Linux kontajneri je nepoužiteľný.
+mvnw.cmd
+
+Dockerfile
+.dockerignore
+docker-compose.yml

@@ -74,8 +74,11 @@ dajú obhájiť zvlášť.
   - `build: .`, **`profiles: ["app"]`**, port 8080
   - `depends_on: db: { condition: service_healthy }`
   - `SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/taskdb` (meno služby, nie `localhost`)
-  - `JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}` — chýbajúci secret zlyhá hneď a s jasnou
-    hláškou, nie až za behu
+  - `JWT_SECRET: ${JWT_SECRET:-}` — **oprava pôvodného plánu.** Pôvodne tu bol required-marker
+    `${JWT_SECRET:?…}`, lenže compose interpoluje **celý** súbor ešte pred filtrovaním profilov.
+    Marker by teda zhodil aj `docker compose up -d` (dvíha len `db`) a s ním `./mvnw spring-boot:run`,
+    lebo `spring-boot-docker-compose` si model číta cez `docker compose config`. Fail-fast na
+    chýbajúcom secrete preto patrí do aplikácie, nie do compose — viď commit 10.
 - **Telo commitu:** prečo multi-stage (výsledný image bez zdrojákov a Mavenu), prečo `-DskipTests`,
   prečo non-root, prečo je `app` za compose profilom
 
@@ -140,7 +143,9 @@ dajú obhájiť zvlášť.
 ### 10. `feat(auth): add jwt token service and authentication filter`
 - `JwtService` — generovanie + validácia (knižnica `jjwt`), subject = email, claim = role
 - `JwtAuthenticationFilter extends OncePerRequestFilter`
-- `JwtProperties` cez `@ConfigurationProperties` (secret, expirácia)
+- `JwtProperties` cez `@ConfigurationProperties` (secret, expirácia), `@Validated` + `@NotBlank`
+  na secrete — **sem sa presunul fail-fast z commitu 3b.** Prázdny `JWT_SECRET` zhodí štart
+  s jasnou hláškou v oboch režimoch (v Dockeri aj natívne), nie až pri prvom logine.
 - **Telo commitu:** prečo JWT a nie Basic — stateless, bez session, vhodné pre mobilných klientov
 
 ### 11. `feat(security): return unified error response for authentication and access denied`

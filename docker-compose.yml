@@ -20,5 +20,35 @@ services:
       retries: 10
       start_period: 10s
 
+  app:
+    build: .
+    container_name: task-management-api
+    # Za profilom zámerne: `docker compose up -d` tak naštartuje LEN databázu.
+    # Vo vývoji beží aplikácia natívne na hostiteľovi (`./mvnw spring-boot:run`)
+    # a druhá inštancia v kontajneri by sa s ňou bila o port 8080.
+    # Celý stack: `docker compose --profile app up --build`.
+    profiles: ["app"]
+    depends_on:
+      db:
+        # Liquibase migrácie bežia hneď pri štarte — bez čakania na healthcheck
+        # by aplikácia spadla na nepripravenej databáze.
+        condition: service_healthy
+    environment:
+      # `db` je meno služby v compose sieti, nie `localhost` — ten by v kontajneri
+      # ukazoval sám na seba. Interne Postgres počúva vždy na 5432, bez ohľadu
+      # na to, ako je port namapovaný na hostiteľa.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-taskdb}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-taskuser}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required - copy .env.example to .env}
+      # Zámerne BEZ required-markera `:?`, na rozdiel od hesla k databáze vyššie.
+      # Compose dosadzuje premenné do celého súboru ešte pred filtrovaním profilov,
+      # takže `:?` tu by zhodilo aj `docker compose up -d` (dvíha len `db`) a s ním
+      # aj `./mvnw spring-boot:run` — spring-boot-docker-compose si model číta cez
+      # `docker compose config`. Chýbajúci secret rieši až validácia v `JwtProperties`
+      # (commit 10): tá zhodí štart v oboch režimoch, compose len v jednom.
+      JWT_SECRET: ${JWT_SECRET:-}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
 volumes:
   postgres-data:
