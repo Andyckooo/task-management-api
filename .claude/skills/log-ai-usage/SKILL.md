@@ -34,19 +34,28 @@ Píše sa priebežne pred každým commitom zámerne — dokument napísaný sp�
 ```markdown
 ### Krok <číslo alebo opisný názov> — <názov commitu>
 
-**Čo generoval Claude:** <konkrétne súbory a rozsah>
+**Čo generoval Claude:** <súbory a rozsah, jedna veta>
 
-**Čo som zmenil ja:** <úpravy používateľa; ak nič, tak vynechaj">
+**Čo som zmenil ja:** <úpravy používateľa jednou vetou na úpravu; ak nič, vynechaj celý riadok>
 
-**Čo bolo overené:** <čo sa overovalo v dokumentácii alebo testami, nie odhadom>
+**Čo bolo overené:** <čo a ako sa overilo, jedna vec = jedna veta>
 
-**Čo našiel review:** <nálezy agenta spring-reviewer a ako sa vyriešili; ak nič, napíš „bez nálezov">
+**Čo našiel review:** <nález a oprava, jedna veta na nález; ak nič, napíš „bez nálezov">
 ```
+
+Každá odrážka je **niekoľko krátkych viet, nie odstavec.** Píš tak, aby recenzent pochopil, čo
+sa stalo a prečo, na prvé prečítanie — nie ako prepis priebehu konverzácie. Vynechaj vedľajšie
+detaily, medzikroky ladenia a technické cesty, ktoré k výsledku neviedli; zostáva len to, čo je
+k pochopeniu rozhodnutia potrebné. Konkrétne mená súborov, príkazov a chybových hlášok patria do
+záznamu len vtedy, keď bez nich vec nedáva zmysel.
 
 ## Dôležité
 
 **Záznam musí byť úprimný, vrátane prípadov, keď niečo nevyšlo na prvý raz.**
 
 Log, v ktorom všetkých 30 krokov prebehlo bezchybne, pôsobí ako fikcia a recenzent to rozozná. Log, kde je vidno, že review zachytil chybu a opravila sa, je naopak dôkaz, že proces reálne funguje. To isté platí pre veci, ktoré Claude navrhol zle a používateľ ich prepísal — práve tie sú najsilnejším argumentom, že autor kódu rozumie.
+
+**Úprimnosť a stručnosť nie sú v rozpore.** Nález alebo chyba sa dá zapísať jednou-dvoma vetami
+rovnako presvedčivo ako odstavcom — stačí uviesť, čo sa stalo, prečo, a ako sa to vyriešilo.
 
 Nepridávaj hodnotenia typu „úspešne implementované" ani chválu. Sú to fakty, nie report.

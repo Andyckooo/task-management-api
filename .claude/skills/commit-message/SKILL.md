@@ -75,6 +75,11 @@ boli urobené — a história commitov je na to najlepšie miesto. Do tela patr�
 
 Do tela **nepatrí** výpočet zmenených súborov — ten je v diffe.
 
+**Drž telo čo najstručnejšie.** Jedno rozhodnutie = jedna–dve vety, nie odstavec. Viac rozhodnutí
+= viac krátkych odstavcov, každý na vlastné „prečo", žiadne dlhé rozprávanie o tom, ako sa k nemu
+dospelo. Ak sa dá to isté povedať kratšie bez straty zdôvodnenia, skráť to. Cieľ je hláška, ktorú
+si recenzent prečíta za pár sekúnd, nie záznam z konverzácie.
+
 ## 5. Vypíš výsledok
 
 Hlášku daj do jedného code blocku, aby sa dala skopírovať celá naraz. Pod ním jednou vetou
