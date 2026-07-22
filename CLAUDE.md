@@ -22,6 +22,12 @@ Cyklus na jeden commit má dve polovice a **medzi nimi stojí používateľ**. N
 
 Potom si používateľ zmeny prezrie, prípadne ich upraví alebo si vyžiada opravu.
 
+`/develop-phase <N>` — to isté, ale pre **celú fázu naraz**: implementuje všetky kroky fázy N v poradí
+podľa plánu, `./mvnw verify` a review spustí raz na záver a zhrnie výsledok po krokoch. Vzniká z toho
+**jeden** commit a **jeden** záznam v `AI_USAGE.md` za celú fázu. Použi vtedy, keď sú kroky fázy tak
+previazané, že samostatné commity by boli umelé; cenou je hrubšia história, takže `/develop-step`
+zostáva default.
+
 `/commit-message` — spúšťa **používateľ manuálne**, až keď je so zmenami spokojný:
 
 1. prečíta aktuálny diff

@@ -122,3 +122,13 @@ Tretí nález — stále chýbajúci `README.md` — som opäť vedome nechal ot
 **Čo bolo overené:** `./mvnw verify` prešlo. Krok je čisto scaffolding bez controllerov, ktoré by tieto výnimky reálne hádzali (tie prídu až v kroku 12 a neskôr), takže overenie je len kompiláciou, nie behom.
 
 **Čo našiel review:** `spring-reviewer` bez nálezov, ktoré by blokovali commit. Jedna poznámka do budúcna: bežné MVC výnimky (zlá HTTP metóda, nečitateľný JSON) zatiaľ padnú do fallback 500 handlera namiesto sémanticky správnejšieho 405/400 — mimo rozsahu tohto kroku podľa `docs/COMMIT_PLAN.md`.
+
+### Mimo plánu — chore: add /develop-phase skill for whole-phase implementation
+
+**Čo generoval Claude:** `.claude/skills/develop-phase/SKILL.md` — variant `/develop-step`, ktorý spracuje celú fázu z `docs/COMMIT_PLAN.md` naraz (všetky jej kroky, jeden commit, jeden záznam tu). Oproti `develop-step` sa líši v troch veciach: argument je číslo **fázy**, nie kroku (číslovanie sa prekrýva — fáza 3 sú commity 9–13); hranica „nepredbiehaj plán" sa posúva z kroku na fázu, aby sa kroky vnútri fázy mohli odvolávať na seba; `./mvnw verify` a `spring-reviewer` bežia raz na záver, lebo zelený musí byť výsledok fázy, nie medzistav. `CLAUDE.md` (sekcia „Pracovný postup") skill opisuje vrátane toho, že `/develop-step` zostáva default.
+
+**Čo som zmenil ja:** Zmenu som si vyžiadal a pri jej návrhu sa ukázalo, že samotný nový skill nestačí — dva existujúce skilly by fázu odmietli. `/commit-message` v bode 2 hovorí „viac vecí = navrhni rozdelenie", takže pri fáze by split odporúčal vždy; má teraz výnimku, že fázu drží pohromade jej téma. `/log-ai-usage` mal argument definovaný ako číslo kroku a formát nadpisu len `Krok …`; prijíma teraz aj názov fázy a explicitne hovorí písať **jeden** záznam za fázu, nie za každý krok.
+
+**Čo bolo overené:** Len čítaním — skill nebol spustený, takže overené je zatiaľ to, že tri call-sites (`CLAUDE.md`, `/commit-message`, `/log-ai-usage`) hovoria to isté a neodporujú si. Claude Code načítava `.claude/skills/` pri štarte session, takže `/develop-phase` sa v ponuke objaví až po reštarte. Java ani build sa zmena nedotýka, `./mvnw verify` teda nie je relevantné.
+
+**Čo našiel review:** `spring-reviewer` sa nespúšťal — ide o `.claude/` skilly a Markdown, nie o Spring kód. Vlastná poznámka: fáza 7 je pre tento skill zlý kandidát (mieša Swagger, logging filter, README, AI_USAGE a voliteľné CI — to nie je jedna téma a split je tam namieste), dobre sadnú fázy 1, 4 a 5.

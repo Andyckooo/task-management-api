@@ -7,8 +7,11 @@ argument-hint: [číslo kroku]
 
 Zapíš do `docs/AI_USAGE.md`, ako vzniká aktuálna zmena — **predtým**, než sa commitne.
 
-Argument `$1` je číslo kroku z `docs/COMMIT_PLAN.md`. Je **voliteľný**: ak chýba, odvoď si z diffu
-a z plánu, čoho sa zmena týka, a zvoľ opisný názov záznamu (viď bod 2).
+Argument `$1` je číslo kroku z `docs/COMMIT_PLAN.md` — alebo názov fázy, ak zmena vznikla cez
+`/develop-phase`. Je **voliteľný**: ak chýba, odvoď si z diffu a z plánu, čoho sa zmena týka,
+a zvoľ opisný názov záznamu (viď bod 2).
+
+Za celú fázu píš **jeden** záznam, nie záznam na každý jej krok — commit je tiež jeden.
 
 Bežne tento skill volá `/commit-message`, ktorý ho spúšťa tesne pred tým, než navrhne hlášku.
 Priamo ho spúšťaj len vtedy, keď chceš zapísať záznam bez toho, aby si riešil commit hlášku.
@@ -25,7 +28,7 @@ Píše sa priebežne pred každým commitom zámerne — dokument napísaný sp�
    - Ak je niečo v indexe: `git diff --staged` (+ `git status --short` pre kontext) — analyzuj **len staged** zmeny.
    - Ak je index prázdny: `git diff` + untracked súbory (`git status --short`) — analyzuj **všetky** aktuálne zmeny.
    - Diff si naozaj prečítaj — nepíš záznam z názvov súborov.
-2. Over rozsah voči `docs/COMMIT_PLAN.md` — ak si dostal `$1`, tak voči kroku `$1`, inak nájdi krok, ktorému zmena zodpovedá. Ak zmena nezodpovedá presne číslovanému kroku (napr. drobná dokumentačná oprava mimo plánu), použi namiesto čísla krátky opisný názov (`Krok 2b — …`, `Mimo plánu — …`).
+2. Over rozsah voči `docs/COMMIT_PLAN.md` — ak si dostal `$1`, tak voči kroku (alebo fáze) `$1`, inak nájdi krok, ktorému zmena zodpovedá. Ak zmena nezodpovedá presne číslovanému kroku (napr. drobná dokumentačná oprava mimo plánu), použi namiesto čísla krátky opisný názov (`Krok 2b — …`, `Mimo plánu — …`). Pri celej fáze je nadpisom `Fáza <číslo> — <názov fázy>` a v zázname vymenuj, ktoré kroky plánu pokrýva.
 3. Pripoj nový záznam **na koniec** `docs/AI_USAGE.md`. Predchádzajúce záznamy neprepisuj ani neupravuj.
 4. **Zaraď `docs/AI_USAGE.md` do rovnakého commitu:** `git add docs/AI_USAGE.md`. Nie je to formalita — presne toto PreToolUse hook kontroluje, takže bez `git add` commit neprejde.
 
@@ -33,6 +36,7 @@ Píše sa priebežne pred každým commitom zámerne — dokument napísaný sp�
 
 ```markdown
 ### Krok <číslo alebo opisný názov> — <názov commitu>
+<!-- pri celej fáze: ### Fáza <číslo> — <názov fázy> (kroky <od>–<do>) -->
 
 **Čo generoval Claude:** <súbory a rozsah, jedna veta>
 

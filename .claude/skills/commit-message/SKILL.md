@@ -33,11 +33,16 @@ Ak zmeny pokrývajú viac nesúvisiacich vecí (napr. nová funkcia **a** oprava
 ktoré súbory doň patria a samostatnú hlášku. Rozhodnutie nechaj na používateľovi —
 v takom prípade `docs/AI_USAGE.md` zatiaľ **nezapisuj**, počkaj, ako sa rozhodne deliť.
 
+Výnimka: ak zmena vznikla cez `/develop-phase`, obsahuje viac krokov plánu **zámerne** a je to
+jedna logická zmena, pokiaľ ich drží pohromade téma fázy (napr. „doména a persistencia").
+Rozdelenie navrhni len vtedy, keď vo fáze naozaj sedí niečo, čo s ňou nesúvisí.
+
 ## 3. Zapíš docs/AI_USAGE.md
 
 Spusti `/log-ai-usage`. Ak zmeny zodpovedajú číslovanému kroku z `docs/COMMIT_PLAN.md`,
-odovzdaj mu jeho číslo (`/log-ai-usage 5`); inak ho spusti bez argumentu a nechaj ho
-zvoliť opisný názov záznamu.
+odovzdaj mu jeho číslo (`/log-ai-usage 5`); ak pokrývajú celú fázu, odovzdaj mu jej názov
+(`/log-ai-usage "Fáza 1 — Doména a persistencia"`) — vznikne **jeden** záznam za celú fázu,
+nie záznam na každý krok. Inak ho spusti bez argumentu a nechaj ho zvoliť opisný názov.
 
 Skill pripojí záznam na koniec `docs/AI_USAGE.md` a sám ho nastagne (`git add docs/AI_USAGE.md`),
 takže pôjde do **toho istého** commitu ako kód, ktorý opisuje — nie do dobiehajúceho „docs" commitu.
