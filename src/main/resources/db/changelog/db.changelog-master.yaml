@@ -1,4 +1,9 @@
-# Liquibase je na classpath od commitu 1, takže tento súbor musí existovať už teraz —
-# inak aplikácia pri štarte spadne na chýbajúcom changelogu.
-# Jednotlivé changelogy (users, tasks, seed) sa sem doplnia ako `include` v ďalších commitoch.
-databaseChangeLog: []
+# Master changelog — obsahuje výhradne `include`, žiadne vlastné changesety.
+# Vďaka tomu má každá zmena schémy vlastný súbor a poradie migrácií je čitateľné
+# na jednom mieste. Cesty sú relatívne ku classpath rootu (nie k tomuto súboru),
+# aby zostali rovnaké v jare aj pri behu z `target/classes`.
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001-create-users.yaml
+  - include:
+      file: db/changelog/changes/002-create-tasks.yaml

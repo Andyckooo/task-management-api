@@ -1,0 +1,52 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-users
+      author: andrejtoth
+      comment: Tabuľka používateľov. Email je prihlasovacie meno, preto je unikátny na úrovni DB.
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_users
+                    nullable: false
+              - column:
+                  name: first_name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: surname
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              # Unique constraint tu nie je len kvôli poriadku: kontrola v aplikácii
+              # (existsByEmail) má race condition medzi SELECT a INSERT. DB je posledná
+              # inštancia, ktorá duplicitu naozaj nepustí.
+              - column:
+                  name: email
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_users_email
+              # BCrypt hash má fixných 60 znakov; 100 je rezerva pre prípadnú zmenu
+              # encodera (napr. Argon2 s dlhším výstupom) bez ďalšej migrácie.
+              - column:
+                  name: password
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              # Rola sa ukladá ako text (@Enumerated(EnumType.STRING)), nie ako ordinal —
+              # pri ordinali by pridanie hodnoty do enumu ticho prepísalo význam
+              # existujúcich riadkov.
+              - column:
+                  name: role
+                  type: varchar(20)
+                  constraints:
+                    nullable: false

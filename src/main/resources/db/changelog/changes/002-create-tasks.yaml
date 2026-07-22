@@ -1,0 +1,87 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-tasks
+      author: andrejtoth
+      comment: Tabuľka úloh vrátane väzby na vlastníka a indexov pre filtrovanie výpisu.
+      changes:
+        - createTable:
+            tableName: tasks
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_tasks
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(2000)
+              # Rovnaký dôvod ako pri users.role — status je text, nikdy nie ordinal.
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              # `with time zone` zámerne: audit stĺpce sú absolútne okamihy, nie lokálny čas.
+              # Entita ich mapuje na `Instant`, takže hodnota nezávisí od timezone servera.
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: owner_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 002-add-tasks-owner-fk
+      author: andrejtoth
+      comment: >-
+        FK na vlastníka zámerne BEZ ON DELETE CASCADE. Zmazanie používateľa, ktorý má úlohy,
+        má skončiť ako 409 Conflict — dáta sa nemajú ticho strácať. RESTRICT je uvedený
+        explicitne, aby bol zámer čitateľný priamo zo schémy; aplikačná kontrola
+        (existsByOwnerId) je len prívetivejšia vrstva nad týmto pravidlom.
+      changes:
+        - addForeignKeyConstraint:
+            constraintName: fk_tasks_owner
+            baseTableName: tasks
+            baseColumnNames: owner_id
+            referencedTableName: users
+            referencedColumnNames: id
+            onDelete: RESTRICT
+            onUpdate: RESTRICT
+
+  - changeSet:
+      id: 002-create-tasks-indexes
+      author: andrejtoth
+      comment: >-
+        Indexy pokrývajú dva dopyty, ktoré bežia pri každom výpise úloh: implicitné
+        obmedzenie na vlastné úlohy pre rolu USER a filter podľa statusu. Postgres
+        index pre FK stĺpec sám nevytvára.
+      changes:
+        - createIndex:
+            indexName: idx_tasks_owner_id
+            tableName: tasks
+            columns:
+              - column:
+                  name: owner_id
+        - createIndex:
+            indexName: idx_tasks_status
+            tableName: tasks
+            columns:
+              - column:
+                  name: status
