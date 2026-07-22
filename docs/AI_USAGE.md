@@ -1,0 +1,45 @@
+# Metodika použitia AI
+
+Zadanie umožňuje použitie AI nástrojov pod podmienkou, že je metodika viditeľná v repozitári a že autor vie vysvetliť celý zdrojový kód vrátane generovaných častí. Tento dokument je tým záznamom.
+
+## Použitý nástroj
+
+**Claude Code** (model Opus 4.8), konfigurovaný priamo v tomto repozitári.
+
+## Ako je práca nastavená
+
+Konfigurácia je verzovaná v repozitári a je súčasťou odovzdania:
+
+| Súbor | Účel |
+|---|---|
+| `CLAUDE.md` | Záväzné pravidlá projektu — stack, vrstvenie, bezpečnostné pravidlá, doménové rozhodnutia. Načítava sa do kontextu automaticky. |
+| `docs/COMMIT_PLAN.md` | Rozpis práce na 30 commitov vrátane rozhodnutí R1–R6, ktoré bolo treba spraviť vopred. |
+| `.claude/skills/commit-step/` | Implementácia jedného kroku plánu: kontrola verzie Javy → implementácia → build → review → commit. |
+| `.claude/skills/explain/` | Vysvetlenie triedy vrátane slabých miest a kontrolných otázok. Poistka, aby autor rozumel generovanému kódu. |
+| `.claude/skills/log-ai-usage/` | Zápis do tohto súboru po každom kroku. |
+| `.claude/agents/spring-reviewer.md` | Review diffu proti pravidlám z `CLAUDE.md` pred každým commitom. Bez práva zapisovať. |
+| `.claude/agents/assignment-auditor.md` | Kontrola repozitára proti pôvodnému zadaniu pred odovzdaním. Bez práva zapisovať. |
+
+## Zvolený režim práce
+
+Kód píše Claude, autor si po každom kroku necháva vysvetliť, čo vzniklo a prečo, cez `/explain`.
+
+Zámerne **nebol** nasadený agent, ktorý by generoval celé funkčné celky autonómne — to by bolo v rozpore s požiadavkou vedieť vysvetliť každý riadok. Automatizované je preto vynucovanie konzistentnosti a kontrola, nie tvorba návrhu.
+
+Rovnako zámerne nie je v allowliste `git commit`. Potvrdenie pred každým commitom je kontrolný bod, kde autor vidí, čo ide do histórie.
+
+## Priebeh po krokoch
+
+Záznamy pribúdajú priebežne po dokončení každého kroku z `docs/COMMIT_PLAN.md`.
+
+<!-- Nové záznamy sa pripájajú sem, na koniec súboru. -->
+
+### Krok 1 — chore: initialize spring boot project with maven wrapper
+
+**Čo generoval Claude:** `pom.xml` (parent `spring-boot-starter-parent:4.1.0`, `<java.version>25</java.version>`, moduly `data-jpa`, `liquibase`, `security`, `validation`, `webmvc` a k nim zodpovedajúce samostatné `-test` starter závislosti, ktoré Spring Boot 4.1 zaviedol namiesto jedného `spring-boot-starter-test`), `mvnw`/`mvnw.cmd`, `.gitignore`, `.gitattributes`, počiatočnú triedu `AndrejtothApplication` a `application.properties` v balíku `sk.taskmanagement.andrejtoth` podľa R1.
+
+**Čo som zmenil ja:** Samostatným commitom `1e6d9bb` (o cca 2 hodiny neskôr) som triedu premenoval z `AndrejtothApplication` na `TaskManagementApiApplication` — meno má odrážať projekt, nie Initializrom odvodený `artifactId` — a zmazal vygenerovaný `AndrejtothApplicationTests` s prázdnym `contextLoads()`, ktorý nemal žiadnu výpovednú hodnotu; reálne testy pribudnú až vo fáze 6 plánu.
+
+**Čo bolo overené:** `./mvnw verify` prechádza (BUILD SUCCESS, JDK 25.0.3). Keďže názvy `-test` starterov (`spring-boot-starter-data-jpa-test` a pod.) vyzerajú v Maven Central neobvykle oproti zabehnutému `spring-boot-starter-test` z 3.x, overil som cez `mvn help:evaluate`, že sa naozaj rozpoznávajú a resolvujú (build by inak zlyhal na chýbajúcej závislosti). Rovnako som overil `mvn help:evaluate -Dexpression=maven.compiler.release`, ktorý vrátil `25` — `<java.version>` v `spring-boot-starter-parent` sa naň mapuje automaticky, takže pravidlo z `CLAUDE.md` („maven.compiler.release=25") je splnené aj bez doslovného zápisu tej istej vlastnosti v `pom.xml`.
+
+**Čo našiel review:** Priebeh `spring-reviewer` k tomuto kroku nemám k dispozícii v tejto konverzácii (commit vznikol v predchádzajúcej relácii). Z diffu medzi oboma commitmi je vidno len premenovanie triedy a zmazanie generovaného testu — žiadnu opravu bezpečnostného alebo architektonického pravidla, keďže krok 1 je čisté scaffolding bez biznis kódu.
