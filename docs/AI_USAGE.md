@@ -96,3 +96,13 @@ Tretí nález — stále chýbajúci `README.md` — som opäť vedome nechal ot
 **Čo bolo overené:** `./mvnw verify` samo o sebe Liquibase YAML nečíta, tak som migrácie pustil proti reálnemu Postgresu 16 v odhoditeľnom kontajneri. Všetky 4 changesety prešli, schéma sedí a `DELETE` vlastníka s taskom reálne padol na FK — R2 je teda overené behom, nie len prečítaním DDL.
 
 **Čo našiel review:** Dva nálezy, oba mimo rozsahu tohto kroku, zapísané do `COMMIT_PLAN.md` pri krokoch, kde sa prejavia. (1) `id` vzniká ako identity, takže explicitné `id` v seed dátach (krok 7) neposunie sekvenciu a prvá registrácia by spadla na duplicitnom kľúči. (2) `uk_users_email` je case-sensitive — email sa musí normalizovať na lowercase v service vrstve (krok 13), inak by rovnaký email v inej veľkosti písmen vytvoril druhý účet.
+
+### Krok 5 a 6 — feat(domain): add user and task jpa entities with repositories
+
+**Čo generoval Claude:** `User`, `Task`, enumy `Role`/`TaskStatus`, `JpaConfig` (`@EnableJpaAuditing` s vlastným `DateTimeProvider` na `Instant`), `UserRepository` a `TaskRepository`. Každý krok bežal v samostatnom subagentovi cez `/develop-step 5` a `/develop-step 6`.
+
+**Čo som zmenil ja:** Pôvodný plán mal kroky 5 a 6 ako dva commity; rozhodol som sa ich spojiť do jedného, lebo entity bez repozitárov nedávajú zmysel ako samostatný prehľadný celok. `application.yml` (vypnutie `open-in-view`) pribudlo do toho istého commitu, keďže priamo súvisí s `LAZY` väzbou na `Task.owner` zavedenou tu.
+
+**Čo bolo overené:** Subagenti spustili zabalený jar proti čerstvej Postgres 16 s `ddl-auto: validate` — Hibernate mapovanie sedí na Liquibase schému. Negatívnou kontrolou (premenovaný stĺpec) potvrdili, že validácia naozaj beží, nie je vákuová. `./mvnw verify` zelené.
+
+**Čo našiel review:** `spring-reviewer` (spustený z hlavnej konverzácie, lebo subagenti nemajú právo spúšťať ďalších agentov) našiel jeden potvrdený nález: `spring.jpa.open-in-view` zostávalo zapnuté, čím by sa porušenie „entita neopúšťa service vrstvu" prejavilo až ako tichý N+1 namiesto `LazyInitializationException`. Opravené nastavením `open-in-view: false`. Druhý beh review (nad krokmi 6+7) bez nálezov.

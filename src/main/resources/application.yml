@@ -16,6 +16,11 @@ spring:
     hibernate:
       # Schému vlastní Liquibase. Hibernate ju smie len overiť, nikdy meniť.
       ddl-auto: validate
+    # Vypnuté zámerne (default je `true`). S OSIV zostáva EntityManager otvorený až do
+    # vykreslenia odpovede, takže LAZY väzba `Task.owner` by sa ticho dotiahla aj mimo
+    # service vrstvy — namiesto LazyInitializationException by sa porušenie pravidla
+    # „entita neopúšťa service vrstvu" prejavilo až ako N+1 pri výpise úloh.
+    open-in-view: false
 
   docker:
     compose:
