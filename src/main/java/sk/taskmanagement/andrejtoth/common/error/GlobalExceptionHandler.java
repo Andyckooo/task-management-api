@@ -14,6 +14,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
  * Jednotné spracovanie výnimiek z controllerov do {@link ErrorResponse}.
@@ -46,6 +47,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleMalformedRequest(HttpMessageNotReadableException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, "Malformed request body", request, List.of());
+    }
+
+    // Neplatná hodnota parametra requestu (napr. status=FOO pri výpise úloh, alebo nečíselné
+    // {id} v ceste) — Spring ju hodí ako MethodArgumentTypeMismatchException ešte pred vstupom
+    // do controllera, mimo @Valid. Bez tohto handlera by spadla do fallbacku nižšie ako 500,
+    // hoci ide o chybu klienta.
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "Invalid value for parameter '" + ex.getName() + "'", request, List.of());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
