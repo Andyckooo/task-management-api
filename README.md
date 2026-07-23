@@ -35,7 +35,7 @@ Spustí celý stack (PostgreSQL + aplikáciu) v Dockeri. Lokálny JDK ani Maven 
 
 ```bash
 git clone https://github.com/Andyckooo/task-management-api.git
-cd task-managament-api
+cd task-management-api
 
 cp .env.example .env
 # V .env nastav aspoň POSTGRES_PASSWORD a JWT_SECRET (vygeneruj napr. `openssl rand -base64 48`).
