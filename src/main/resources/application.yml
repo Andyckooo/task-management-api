@@ -28,6 +28,13 @@ spring:
       # a s ňou aj rozpracované dáta. `start-only` ju necháva bežať.
       lifecycle-management: start-only
 
+logging:
+  pattern:
+    # Korelačné ID z MDC (nastavuje RequestLoggingFilter) sa cez override LOG_LEVEL_PATTERN
+    # pridá na každý riadok logu — dokumentovaný Boot idióm, netreba prepisovať celý vzor.
+    # `:-` = prázdna hodnota pre logy mimo web requestu (napr. štart aplikácie).
+    level: "%5p [%X{correlationId:-}]"
+
 app:
   jwt:
     # Bez defaultu — prázdna hodnota necháva `JwtProperties` (@NotBlank) zhodiť štart
