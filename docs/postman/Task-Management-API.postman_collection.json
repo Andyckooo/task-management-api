@@ -1,0 +1,578 @@
+{
+	"info": {
+		"_postman_id": "a1f5c3e0-1b2d-4c8a-9e11-task-mgmt-api-01",
+		"name": "Task Management API",
+		"description": "REST API pre správu úloh (JWT auth, autorizácia podľa vlastníctva).\n\n## Ako to spustiť\n\n1. Naštartuj API — `docker compose --profile app up --build` (alebo hybrid: `docker compose up -d` + `./mvnw spring-boot:run`).\n2. (Voliteľné) Importuj prostredie **Task Management API - Local**. Netreba — kolekcia má rozumné defaulty ako collection variables, takže funguje aj bez zvoleného prostredia.\n3. Spusti **Authentication → Login as ADMIN** alebo **Login as USER (Jana)**. Test skript uloží JWT do premennej `token` a rolu do `role`.\n4. Ostatné requesty posielajú `Authorization: Bearer {{token}}` automaticky (dedia collection-level auth). Ktoré login si spustil ako posledné, tá rola je aktívna.\n\n## Premenné\n\n- `baseUrl` — adresa API (default `http://localhost:8080`).\n- `token` / `role` — nastaví ich login (test skript). Zámerne collection variables, nie environment: kolekcia tak funguje aj keď zabudneš zvoliť prostredie.\n- `taskId` / `userId` — cieľ pre detail/update/delete. `taskId` prepíše **Create task** na id práve vytvorenej úlohy; defaulty (`2`) ukazujú na seed dáta, takže requesty fungujú aj samostatne.\n- `adminEmail` / `adminPassword` / `userEmail` / `userPassword` — seed credentials pre login (v `003-seed-data.yaml`).\n\nVšetky chyby vracajú jednotný `ErrorResponse` (`timestamp, status, error, message, path, validationErrors[]`).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "Authentication",
+			"description": "Verejné endpointy — bez tokenu. Login uloží JWT do premennej `token` cez test skript.",
+			"item": [
+				{
+					"name": "Register new user (USER)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"status is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"const body = pm.response.json();",
+									"pm.test(\"role is always USER (nedá sa zaregistrovať ako ADMIN)\", function () {",
+									"    pm.expect(body.role).to.eql(\"USER\");",
+									"});",
+									"pm.test(\"response neobsahuje heslo\", function () {",
+									"    pm.expect(body).to.not.have.property(\"password\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"Test\",\n  \"surname\": \"User\",\n  \"email\": \"test.user@taskmanagement.sk\",\n  \"password\": \"Test123!\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							]
+						},
+						"description": "Vytvorí účet — vždy s rolou `USER`. Duplicitný email → 409."
+					}
+				},
+				{
+					"name": "Login as ADMIN",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"status is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const body = pm.response.json();",
+									"pm.test(\"response obsahuje token\", function () {",
+									"    pm.expect(body.token).to.be.a(\"string\").and.to.have.length.above(0);",
+									"});",
+									"// Uloženie tokenu do premennej — od tohto momentu ho ostatné requesty",
+									"// posielajú automaticky cez collection-level Bearer auth ({{token}}).",
+									"pm.collectionVariables.set(\"token\", body.token);",
+									"pm.collectionVariables.set(\"role\", body.role);",
+									"console.log(\"Saved \" + body.role + \" token (expiresIn \" + body.expiresIn + \"s)\");"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						},
+						"description": "Prihlásenie ADMIN účtu. Nesprávne údaje → 401 s rovnakou hláškou pre neexistujúci email aj zlé heslo."
+					}
+				},
+				{
+					"name": "Login as USER (Jana)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"status is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const body = pm.response.json();",
+									"pm.test(\"response obsahuje token\", function () {",
+									"    pm.expect(body.token).to.be.a(\"string\").and.to.have.length.above(0);",
+									"});",
+									"pm.collectionVariables.set(\"token\", body.token);",
+									"pm.collectionVariables.set(\"role\", body.role);",
+									"console.log(\"Saved \" + body.role + \" token (expiresIn \" + body.expiresIn + \"s)\");"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						},
+						"description": "Prihlásenie bežného USER účtu (Jana). Použi na demo pravidla „USER vidí len svoje úlohy\"."
+					}
+				}
+			]
+		},
+		{
+			"name": "Users",
+			"description": "Vyžaduje token. ADMIN nad všetkými, USER len nad sebou.",
+			"item": [
+				{
+					"name": "List all users (ADMIN)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/users",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"users"
+							]
+						},
+						"description": "Zoznam všetkých používateľov — len ADMIN. USER dostane 403."
+					}
+				},
+				{
+					"name": "Get user by id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/users/{{userId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"{{userId}}"
+							]
+						},
+						"description": "USER vidí len seba (inak 403), ADMIN kohokoľvek. `userId` default `2` = Jana."
+					}
+				},
+				{
+					"name": "Update user",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"Jana\",\n  \"surname\": \"Novakova\",\n  \"email\": \"jana.novakova@taskmanagement.sk\",\n  \"role\": \"USER\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/users/{{userId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"{{userId}}"
+							]
+						},
+						"description": "USER môže meniť len seba a nesmie si zmeniť rolu (rolu mení len ADMIN). Pole `password` je zámerne vynechané — vynechané/prázdne heslo ponechá pôvodné. Duplicitný email iného účtu → 409."
+					}
+				},
+				{
+					"name": "Delete user",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/users/{{userId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"{{userId}}"
+							]
+						},
+						"description": "USER môže zmazať len seba. Používateľa, ktorý vlastní úlohy, nemožno zmazať → 409 (úlohy treba najprv preradiť). Pozn.: seed účty úlohy vlastnia."
+					}
+				}
+			]
+		},
+		{
+			"name": "Tasks",
+			"description": "Vyžaduje token. USER nad vlastnými úlohami, ADMIN nad všetkými.",
+			"item": [
+				{
+					"name": "Create task",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"status is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"const body = pm.response.json();",
+									"// Ulož id vytvorenej úlohy — nasledujúce Task requesty ho použijú cez {{taskId}}.",
+									"pm.collectionVariables.set(\"taskId\", body.id);",
+									"console.log(\"Saved taskId = \" + body.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"New task from Postman\",\n  \"description\": \"Created via the Postman collection.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks"
+							]
+						},
+						"description": "USER vytvorí úlohu vždy pod sebou. Ak USER pošle cudzí `ownerId` → 403. Cudzieho vlastníka smie zadať len ADMIN (`\"ownerId\": 3`). Bez `ownerId` je vlastníkom volajúci."
+					}
+				},
+				{
+					"name": "List tasks (paged, filter, search)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks?page=0&size=20&sort=id,asc",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20",
+									"description": "capnuté na 100"
+								},
+								{
+									"key": "sort",
+									"value": "id,asc",
+									"description": "pole,smer — whitelist: id, title, status, createdAt"
+								},
+								{
+									"key": "status",
+									"value": "IN_PROGRESS",
+									"description": "NEW | IN_PROGRESS | DONE",
+									"disabled": true
+								},
+								{
+									"key": "title",
+									"value": "api",
+									"description": "case-insensitive LIKE",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Stránkovaný zoznam. USER dostane len vlastné úlohy — obmedzenie sa aplikuje v service vrstve, nie cez query parameter. `status` a `title` sú voliteľné filtre (v Postmane zapneš odškrtnutím)."
+					}
+				},
+				{
+					"name": "Get task by id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}"
+							]
+						},
+						"description": "USER len vlastné úlohy (inak 403), ADMIN všetky. `taskId` nastaví Create task; default `2` = Janina seed úloha."
+					}
+				},
+				{
+					"name": "Update task",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Updated title\",\n  \"description\": \"Updated description\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}"
+							]
+						},
+						"description": "Mení len title/description. Status a vlastník majú vlastné PATCH endpointy. USER len vlastné úlohy."
+					}
+				},
+				{
+					"name": "Change task status",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/status",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"status"
+							]
+						},
+						"description": "Zmena stavu — vlastník úlohy aj ADMIN. `status`: NEW | IN_PROGRESS | DONE."
+					}
+				},
+				{
+					"name": "Reassign task owner (ADMIN)",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ownerId\": 3\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/owner",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"owner"
+							]
+						},
+						"description": "Preradenie vlastníka — len ADMIN (USER dostane 403). Neexistujúci `ownerId` → 404. `3` = Peter."
+					}
+				},
+				{
+					"name": "Delete task",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}"
+							]
+						},
+						"description": "USER len vlastné úlohy, ADMIN všetky. Úspech → 204 No Content."
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "role",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "taskId",
+			"value": "2",
+			"type": "string"
+		},
+		{
+			"key": "userId",
+			"value": "2",
+			"type": "string"
+		},
+		{
+			"key": "adminEmail",
+			"value": "admin@taskmanagement.sk",
+			"type": "string"
+		},
+		{
+			"key": "adminPassword",
+			"value": "Admin123!",
+			"type": "string"
+		},
+		{
+			"key": "userEmail",
+			"value": "jana.novakova@taskmanagement.sk",
+			"type": "string"
+		},
+		{
+			"key": "userPassword",
+			"value": "User123!",
+			"type": "string"
+		}
+	]
+}

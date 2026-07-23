@@ -15,6 +15,7 @@ vlastné úlohy, `ADMIN` vidí všetko a jediný smie meniť roly a preraďovať
 - [Autentifikácia (JWT)](#autentifikácia-jwt)
 - [Testovacie credentials](#testovacie-credentials)
 - [Prehľad endpointov](#prehľad-endpointov)
+- [Postman kolekcia](#postman-kolekcia)
 - [Databáza a migrácie](#databáza-a-migrácie)
 - [Technológie](#technológie)
 - [Rozhodnutia pri implementácii](#rozhodnutia-pri-implementácii)
@@ -182,6 +183,35 @@ parameter — klient si cudzie dáta nevie vypýtať.
 Všetky chyby vracajú jednotný `ErrorResponse`
 (`timestamp, status, error, message, path, validationErrors[]`) — vrátane 401/403 z bezpečnostného
 filter chainu, ktoré `@RestControllerAdvice` sám nezachytáva.
+
+## Postman kolekcia
+
+V `docs/postman/` je pripravená Postman kolekcia aj prostredie:
+
+- `Task-Management-API.postman_collection.json` — všetky endpointy rozdelené do priečinkov
+  **Authentication / Users / Tasks**, s predvyplnenými telami requestov.
+- `Task-Management-API.postman_environment.json` — prostredie `Task Management API - Local`
+  s `baseUrl` a testovacími credentials.
+
+**Použitie:**
+
+1. V Postmane **Import** → potiahni oba súbory (prípadne `File → Import`).
+2. *(Voliteľné)* vpravo hore zvoľ prostredie **Task Management API - Local**. Nie je nutné —
+   kolekcia má rozumné defaulty (`baseUrl`, credentials) ako collection variables, takže funguje
+   aj bez zvoleného prostredia.
+3. Spusti **Authentication → Login as ADMIN** (alebo **Login as USER (Jana)**). Test skript pri
+   requeste uloží JWT z odpovede do premennej `token`.
+4. Ostatné requesty posielajú `Authorization: Bearer {{token}}` automaticky (dedia auth z kolekcie),
+   token nemusíš nikam kopírovať. Aktívna je tá rola, ktorej login si spustil naposledy.
+
+Premenná `taskId` (a `userId`) mieri na seed dáta, takže detail/update/delete fungujú hneď;
+**Create task** navyše prepíše `taskId` na id práve vytvorenej úlohy, takže sa dá plynulo zreťaziť.
+
+**Alternatíva — vygenerovať kolekciu z OpenAPI.** Namiesto priloženého súboru si vieš kolekciu
+nechať vytvoriť priamo z bežiacej aplikácie: v Postmane cez **Import** vlož URL OpenAPI JSON
+<http://localhost:8080/v3/api-docs> a Postman z nej vygeneruje requesty pre všetky endpointy. Takáto
+kolekcia je vždy zosynchronizovaná so stavom API, ale **neobsahuje** test skript na uloženie tokenu
+ani predvyplnené telá requestov — to je pridaná hodnota priloženej kolekcie.
 
 ## Databáza a migrácie
 
