@@ -44,6 +44,7 @@ docker compose --profile app up --build
 
 - API: <http://localhost:8080>
 - Swagger UI: <http://localhost:8080/swagger-ui.html>
+- OpenAPI JSON: <http://localhost:8080/v3/api-docs>
 
 Prečo `--profile app`: služba `app` je v `docker-compose.yml` zámerne za profilom, takže bez neho
 by `docker compose up` naštartoval len databázu (viď [vývojový režim](#vývojový-režim-hybrid)).
@@ -135,7 +136,7 @@ a zároveň to, že Peter jej úlohy vôbec nevidí.
 ## Prehľad endpointov
 
 Kompletná interaktívna dokumentácia je v **Swagger UI**: <http://localhost:8080/swagger-ui.html>
-(OpenAPI JSON: `/v3/api-docs`).
+(OpenAPI JSON: <http://localhost:8080/v3/api-docs>).
 
 ### Auth — verejné (bez tokenu)
 
