@@ -29,6 +29,8 @@
 	<properties>
 		<java.version>25</java.version>
 		<jjwt.version>0.12.6</jjwt.version>
+		<!-- 3.x rad springdocu je stavaný na Spring Boot 4 / Jackson 3; rad 2.x cieli na Boot 3. -->
+		<springdoc.version>3.0.3</springdoc.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -73,6 +75,15 @@
 			<artifactId>jjwt-jackson</artifactId>
 			<version>${jjwt.version}</version>
 			<scope>runtime</scope>
+		</dependency>
+
+		<!-- OpenAPI dokumentácia + Swagger UI. Starter generuje `/v3/api-docs` zo signatúr
+		     controllerov a poskytuje anotácie (`@Tag`, `@Operation`, `@SecurityScheme`),
+		     ktorými sa popis dolaďuje. Rad 3.x je stavaný pre Spring Boot 4. -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>${springdoc.version}</version>
 		</dependency>
 
 		<dependency>

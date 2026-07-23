@@ -166,3 +166,13 @@ Oproti kroku 14 v pláne som vynechal `CreateUserRequest` — cez `WebFetch` na 
 **Čo bolo overené:** V tejto konverzácii som spustil `./mvnw verify` proti aktuálnemu stavu stromu — BUILD SUCCESS, 92 testov, 0 zlyhaní, vrátane integračných testov proti reálnemu PostgreSQL 16 v Testcontainers (lokálny Docker daemon, bez závislosti na bežiacom `docker compose`). Priebeh samotnej implementácie vrátane prípadného ladenia počas `/develop-phase 6` nemám k dispozícii v tejto konverzácii — session bola vyčistená pred spustením `/commit-message`.
 
 **Čo našiel review:** Záznam o behu `spring-reviewer` pre túto fázu nemám k dispozícii v tejto konverzácii.
+
+### Krok 25 — feat(api): add openapi documentation with swagger ui
+
+**Čo generoval Claude:** `config/OpenApiConfig.java` (`@OpenAPIDefinition` s info + `@SecurityScheme` `bearerAuth` — HTTP bearer, formát JWT), `@Tag`/`@Operation`/`@ApiResponse` anotácie na `AuthController`/`UserController`/`TaskController` (dokumentujú aj doménové 403/404/409 cez `ErrorResponse` schému), `@SecurityRequirement(name="bearerAuth")` na úrovni `UserController` a `TaskController`, závislosť `springdoc-openapi-starter-webmvc-ui` v `pom.xml` a povolenie `/swagger-ui.html`, `/swagger-ui/**`, `/v3/api-docs/**` v `SecurityConfig`. Bežalo cez `/develop-step 25`.
+
+Dve rozhodnutia stoja za zdôvodnenie. (1) Verzia springdocu je **3.0.3**, nie bežnejší rad 2.x: projekt beží na Spring Boot 4.1 / Jackson 3, na ktorý cieli až rad 3.x — 2.x je stavaný pre Boot 3 / Jackson 2. (2) `@SecurityRequirement` je na úrovni jednotlivých chránených controllerov, nie globálne v `@OpenAPIDefinition` — vďaka tomu zostanú verejné `/api/auth/**` endpointy v Swagger UI bez zámku, presne ako sú bez tokenu dostupné aj v `SecurityConfig`; globálna požiadavka by na login/register vešala zavádzajúci zámok.
+
+**Čo bolo overené:** `./mvnw verify` zelené (92 testov, 0 zlyhaní). Vhodnosť springdocu 3.0.3 pre Boot 4 som overil na springdoc.org a z resolvnutého POM v `.m2` (závisí na modulárnych Boot 4 artefaktoch a `swagger-core-jakarta`), nie odhadom podľa 2.x. Anotácie som nepreklikal cez Swagger UI, ale ich súlad so správaním service vrstvy skontroloval review (nižšie).
+
+**Čo našiel review:** `spring-reviewer` bez nálezov. Potvrdil, že povolené swagger cesty neodhaľujú žiadny biznis endpoint (`anyRequest().authenticated()` zostáva posledné), že rozsah ciest nie je príliš široký a že `@ApiResponse` kódy sedia s reálnym správaním service vrstvy. Vedomý kompromis: `/v3/api-docs/**` sprístupní kontrakt API (zoznam endpointov, nie dáta) bez tokenu — nutné, aby sa cez UI dal token vôbec získať; zdokumentované v javadocu `OpenApiConfig`.
