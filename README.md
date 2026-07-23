@@ -33,8 +33,8 @@ Maven nie je potrebný — v repozitári je Maven Wrapper (`./mvnw`).
 Spustí celý stack (PostgreSQL + aplikáciu) v Dockeri. Lokálny JDK ani Maven netreba.
 
 ```bash
-git clone <repo-url>
-cd task-managament-api-2
+git clone https://github.com/Andyckooo/task-management-api.git
+cd task-managament-api
 
 cp .env.example .env
 # V .env nastav aspoň POSTGRES_PASSWORD a JWT_SECRET (vygeneruj napr. `openssl rand -base64 48`).
@@ -193,6 +193,23 @@ filter chainu, ktoré `@RestControllerAdvice` sám nezachytáva.
     **bez `ON DELETE CASCADE`** (dáta sa nemajú ticho strácať — mazanie vlastníka úloh blokuje aj DB).
   - `003-seed-data.yaml` — demo účty a úlohy.
 - Migrácie bežia automaticky pri štarte aplikácie.
+
+### Pripojenie GUI nástrojom (DBeaver, pgAdmin, IntelliJ, VS Code)
+
+Databáza v kontajneri je dostupná z hostiteľa — stačí, aby kontajner bežal (`docker compose up -d`).
+Pripoj sa týmito údajmi; hodnoty zodpovedajú tvojmu `.env`:
+
+| Pole | Hodnota |
+|---|---|
+| Host | `localhost` |
+| Port | `POSTGRES_PORT` z `.env` — default `5432`. Ak už na 5432 počúva lokálne nainštalovaný Postgres, nastav si napr. `5433`. |
+| Database | `POSTGRES_DB` — default `taskdb` |
+| User | `POSTGRES_USER` — default `taskuser` |
+| Password | `POSTGRES_PASSWORD` z `.env` |
+
+Port je port na **hostiteľovi**; kontajner interne počúva vždy na `5432` bez ohľadu na mapovanie.
+Heslo nie je v repozitári — je to hodnota, ktorú si nastavil v `.env` (`POSTGRES_PASSWORD`),
+nie žiadny verejne známy default (viď bezpečnostné pravidlo 7).
 
 ## Technológie
 
